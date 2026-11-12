@@ -41,7 +41,7 @@ export function classifyQuestion(question: string, merchants: string[] = []): Cl
     return { privacy: "private", sure: true, reason: "About your own money" };
   }
 
-  if (TOPICS.test(q) && QUESTION_FORMS.test(q)) return { privacy: "general", sure: true, reason: "General money question" };
+  if (TOPICS.test(q) && QUESTION_FORMS.test(q)) return { privacy: "general", sure: true, reason: "Not about your own money" };
   if (TOPICS.test(q)) return { privacy: "general", sure: false, reason: "Sounds general" };
   if (QUESTION_FORMS.test(q) && !FIRST_PERSON.test(q)) return { privacy: "general", sure: false, reason: "Sounds general" };
 

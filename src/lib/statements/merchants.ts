@@ -52,7 +52,7 @@ const RULES: [CategoryKey, RegExp][] = [
   ["fees", /monthly fee|service charge|account fee|plan fee|maintenance fee|nsf|overdraft|interest charge|purchase interest|cash advance interest|annual fee|foreign (transaction|exchange|currency)|fx fee|atm fee|non-?network|withdrawal fee|transaction fee|paper statement/i],
   ["delivery", /uber\s*eats|ubereats|doordash|door dash|skipthedishes|skip the dishes|instacart|grubhub|foodora|fantuan/i],
   ["subscriptions", /netflix|spotify|apple\.com\/bill|apple music|itunes|disney|crave|prime video|amazon prime|primevideo|youtube premium|google\s*\*?youtube|youtube music|tidal|deezer|audible|paramount|openai|chatgpt|anthropic|claude\.ai|adobe|canva|microsoft\s*\*?365|xbox|playstation|nintendo|patreon|twitch|onlyfans|dropbox|icloud|google\s*\*?(one|storage)|duolingo|notion|grammarly|nordvpn|expressvpn|tinder|bumble|hinge|strava|peloton/i],
-  ["phone_internet", /rogers|bell canada|bell mobility|bell aliant|telus|fido|koodo|virgin (plus|mobile)|freedom mobile|public mobile|chatr|lucky mobile|fizz|videotron|shaw|cogeco|eastlink|teksavvy|start\.ca/i],
+  ["phone_internet", /rogers|bell canada|bell mobility|bell aliant|telus|fido|koodo|virgin (plus|mobile)|freedom mobile|public mobile|chatr|lucky mobile|fizz|videotron|\bshaw\b(?!arma)|cogeco|eastlink|teksavvy|start\.ca/i],
   ["eating_out", /tim hortons|tims|starbucks|second cup|mcdonald|mcdonalds|a&w|a & w|burger king|wendy|subway|harvey|popeyes|kfc|taco bell|chipotle|freshii|pizza|domino|pita pit|mary brown|osmow|chatime|boba|bubble tea|coffee|cafe|caf[eé]|restaurant|sushi|ramen|\bpho\b|shawarma|grill|bistro|diner|bar & grill|pub\b|kitchen|thai|noodle|bakery|dairy queen|baskin|krispy|booster juice|jugo juice|panera|five guys|hero burger|st-hubert|swiss chalet|east side mario|kelseys|montana|boston pizza|the keg/i],
   ["groceries", /loblaw|no frills|nofrills|metro\b|sobeys|food basics|freshco|fresh co|farm boy|zehrs|fortinos|valu-?mart|independent|superstore|real canadian|save-?on-?foods|safeway|iga\b|provigo|maxi\b|longo|t&t|t & t|walmart supercenter|costco|whole foods|nations fresh|galleria|h mart|bulk barn|grocery|supermarket|foodland|co-?op food/i],
   ["transport", /presto|go transit|ttc|oc transpo|stm\b|translink|compass card|grt\b|grand river transit|via rail|uber\b|uber trip|uber \*trip|lyft|taxi|petro-?canada|esso|shell\b|husky|pioneer|ultramar|canadian tire gas|costco gas|gas bar|parking|impark|green p|honk|turo|evo car|communauto|bixi|lime\b|bird\b/i],
@@ -112,11 +112,14 @@ export function cleanMerchant(description: string): string {
   return titleCase(s.slice(0, 40));
 }
 
+// Short words that are words, not abbreviations ("Transfer To Savings", not "Transfer TO Savings").
+const SMALL_WORDS = new Set(["a", "to", "of", "at", "in", "on", "by", "my", "up", "or", "an", "as", "is", "it", "we", "go"]);
+
 function titleCase(s: string): string {
   return s
     .toLowerCase()
     .split(" ")
-    .map((w) => (w.length <= 2 && w !== "a" ? w.toUpperCase() : w[0]?.toUpperCase() + w.slice(1)))
+    .map((w) => (w.length <= 2 && !SMALL_WORDS.has(w) ? w.toUpperCase() : w[0]?.toUpperCase() + w.slice(1)))
     .join(" ")
     .replace(/\bMcdonald/g, "McDonald")
     .replace(/\b(\w)&(\w)\b/g, (_, a: string, b: string) => `${a.toUpperCase()}&${b.toUpperCase()}`); // T&T, A&W

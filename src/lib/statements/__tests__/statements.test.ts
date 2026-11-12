@@ -61,6 +61,8 @@ describe("rules first, then the model", () => {
     expect(categorize("UBER *TRIP")).toBe("transport");
     expect(categorize("INTERAC e-Transfer To: Alex")).toBe("transfers_people");
     expect(categorize("PAYMENT - THANK YOU")).toBe("internal");
+    expect(categorize("OSMOW'S SHAWARMA")).toBe("eating_out"); // not Shaw the cable company
+    expect(categorize("SHAW CABLE")).toBe("phone_internet");
   });
 
   it("leaves unknown merchants unsorted instead of guessing", () => {
@@ -71,6 +73,7 @@ describe("rules first, then the model", () => {
   it("cleans messy descriptions", () => {
     expect(cleanMerchant("SQ *TIM HORTONS #4521 WATERLOO ON")).toBe("Tim Hortons");
     expect(cleanMerchant("T&T SUPERMARKET #017")).toBe("T&T Supermarket");
+    expect(cleanMerchant("TRANSFER TO SAVINGS")).toBe("Transfer To Savings");
   });
 
   it("applies model categories only to rows nobody sorted yet", () => {
