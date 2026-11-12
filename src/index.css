@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/*
+ * Wingmo Buddy tokens. One calm ground. Colour carries meaning, not decoration:
+ * jade = ran on your device, slate = went to the cloud, amber = needs a look.
+ */
+:root {
+  --ground: #f6f7f4;
+  --paper: #ffffff;
+  --ink: #12141a;
+  --muted: #555a62;
+  --faint: #8a9089;
+  --line: #e2e5e0;
+  --jade: #2ec4a0;
+  --jade-deep: #1b9a7c;
+  --jade-wash: #e2f5ee;
+  --slate: #5b6b8c;
+  --slate-wash: #e8ecf4;
+  --amber: #a66a10;
+  --amber-wash: #fbf0dc;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-jade: var(--jade);
+  --color-jade-deep: var(--jade-deep);
+  --color-jade-wash: var(--jade-wash);
+  --color-slate: var(--slate);
+  --color-slate-wash: var(--slate-wash);
+  --color-amber: var(--amber);
+  --color-amber-wash: var(--amber-wash);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Inter Variable", system-ui, sans-serif;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: #c9cec8 transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: "cv11", "ss01";
+  caret-color: var(--jade-deep);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--jade);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--jade-deep);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+input[type="number"]::-webkit-inner-spin-button {
+  opacity: 0.4;
+}
+
+/* An answer arriving: one small settle, nothing bouncy. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.settle {
+  animation: settle 260ms var(--ease-out) both;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.thinking span {
+  animation: breathe 1.2s ease-in-out infinite;
+}
+.thinking span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.thinking span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settle,
+  .thinking span {
+    animation: none;
+  }
+}

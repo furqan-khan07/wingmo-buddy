@@ -12,3 +12,6 @@ dist/
 .firebase/
 firebase-debug.log*
 .firebaserc.local
+
+# Local editor/agent config
+.claude/
