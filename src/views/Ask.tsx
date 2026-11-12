@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AiAnswerView, ChipIcon, CloudIcon } from "../components/AiAnswerView";
 import { WingmoAvatar } from "../components/Logo";
 import { Button, Field, Heading, MoneyInput, Panel, Segmented, TextInput, Thinking } from "../components/ui";
+import { TONES, type Tone } from "../lib/ai/prompts";
 import { classifyOnDevice, deviceReady } from "../lib/ai/router";
 import { askGeneral, askPrivate, explainAfford, type ChatTurn, type TaskResult } from "../lib/ai/tasks";
 import { money, moneyExact } from "../lib/money";
@@ -24,10 +25,16 @@ const SUGGESTIONS = [
 ];
 
 export function Ask({ draft, clearDraft }: { draft: string; clearDraft: () => void }) {
+  const { prefs, setTone } = useApp();
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[34px] font-extrabold tracking-tight">Ask Wingmo</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-[34px] font-extrabold tracking-tight">Ask Wingmo</h1>
+          <div className="lg:hidden">
+            <Segmented<Tone> label="Wingmo's tone" value={prefs.tone} onChange={setTone} options={TONES.map((t) => ({ id: t.id, label: t.label }))} />
+          </div>
+        </div>
         <p className="max-w-[64ch] text-muted">
           Questions about your money stay on your device. General questions about how money works in Canada go to the cloud, since they're not about you.
         </p>
