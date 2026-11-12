@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Firebase config and App Check keys live here. Never commit them.
+.env
+.env.*
+!.env.example
+
+# Firebase CLI state
+.firebase/
+firebase-debug.log*
+.firebaserc.local
