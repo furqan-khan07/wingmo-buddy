@@ -1,0 +1,5 @@
+Transaction date,Transaction,Name,Memo,Amount
+10/1/2026,DEBIT,INTERAC e-Transfer To: Alex,Rent split,-450.00
+10/2/2026,DEBIT,CINEPLEX 7123,,-18.50
+10/3/2026,CREDIT,Interest Paid,,0.42
+10/4/2026,DEBIT,WALMART SUPERCENTER,,-63.18
