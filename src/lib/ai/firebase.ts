@@ -1,9 +1,10 @@
 import { initializeApp, type FirebaseApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, GoogleAIBackend, type AI } from "firebase/ai";
 
 /**
- * Firebase setup: the app, App Check (required by Firebase AI Logic) and the
+ * Firebase setup: the app, App Check (required by Firebase AI Logic, using
+ * Fraud Defense, formerly reCAPTCHA Enterprise, on its free tier) and the
  * AI Logic service with the Gemini Developer API backend. Auth and Firestore
  * (only for the optional encrypted backup) are loaded lazily in lib/sync.
  *
@@ -49,7 +50,7 @@ export function getFirebaseApp(): FirebaseApp | null {
   if (appCheckSiteKey || self.FIREBASE_APPCHECK_DEBUG_TOKEN) {
     initializeAppCheck(app, {
       // With the debug token set, the provider is bypassed; a placeholder key keeps the SDK happy.
-      provider: new ReCaptchaV3Provider(appCheckSiteKey ?? "debug-only"),
+      provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey ?? "debug-only"),
       isTokenAutoRefreshEnabled: true,
     });
     appCheckOn = true;

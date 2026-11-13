@@ -59,7 +59,7 @@ The account menu has a "see what the server stores" view that shows the raw docu
 
 - Statements are parsed in the browser and kept in IndexedDB. There's no backend of our own, and "Delete everything" in the Privacy panel clears it.
 - If you have an account, the backup is encrypted before it leaves (see above). Nothing readable about your money is ever stored on a server.
-- The production build ships a Content-Security-Policy that only allows network requests to Firebase (AI Logic, App Check, Auth, Firestore) and reCAPTCHA. Even a bug couldn't send your data somewhere else.
+- The production build ships a Content-Security-Policy that only allows network requests to Firebase (AI Logic, App Check, Auth, Firestore) and reCAPTCHA (Fraud Defense). Even a bug couldn't send your data somewhere else.
 - The cloud model only sees what the table above says, and only after you've seen it.
 - People's names from e-transfers are never shown as merchants and are scrubbed from anything you type before it can be sent.
 - Fonts are self-hosted, and there's no analytics.
@@ -83,7 +83,7 @@ Then open http://localhost:5173 and press "Try it with sample data".
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com). Google Analytics isn't needed.
 2. Go to **AI Services > AI Logic > Get started** and choose the **Gemini Developer API**. This also turns on App Check enforcement for AI Logic.
 3. Register a **web app** (Project settings > Your apps). Copy `apiKey`, `authDomain`, `projectId` and `appId` into `.env.local`.
-4. **App Check:** in Security > App Check, register the web app with the reCAPTCHA provider and put the site key in `VITE_RECAPTCHA_SITE_KEY`. Add your hosting domain to the key's allowed domains, but not `localhost`.
+4. **App Check:** create a Fraud Defense (formerly reCAPTCHA Enterprise) key for your hosting domains (not `localhost`). In Security > App Check, register the web app with that provider and put the site key in `VITE_RECAPTCHA_SITE_KEY`. It runs on the free tier (10,000 assessments a month) without billing.
 5. **Local development:** set `VITE_APPCHECK_DEBUG=true`, open the app and copy the debug token from the browser console. Register it under App Check > Apps > Manage debug tokens. Debug mode is only ever turned on in dev builds.
 6. **Accounts (optional):** in Authentication, turn on Email/Password and Google. In Firestore, create a database (any region; Toronto, `northamerica-northeast2`, keeps it in Canada) and deploy the rules with `npm run deploy`.
 
