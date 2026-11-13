@@ -194,6 +194,8 @@ export type MonthFacts = {
   categories: CategoryTotal[];
   topMerchants: { merchant: string; total: number; count: number }[];
   prev?: { month: string; spent: number; categories: CategoryTotal[] };
+  /** Same days of last month (1…days), so a partial month compares fairly. Diffs are computed here, not by the model. */
+  vsLastMonth?: { days: number; now: number; before: number; changes: { label: string; now: number; before: number; diff: number }[] };
 };
 
 function categoryTotals(txns: Txn[]): CategoryTotal[] {
@@ -239,6 +241,26 @@ export function monthFacts(txns: Txn[], month: string, today: string): MonthFact
     prev: prevTxns.length
       ? { month: prevKey, spent: cents(prevTxns.reduce((a, t) => a + t.amount, 0)), categories: categoryTotals(prevTxns) }
       : undefined,
+    vsLastMonth: compareSameDays(spending, prevTxns, partial ? Number(today.slice(8, 10)) : 31),
+  };
+}
+
+function compareSameDays(now: Txn[], prev: Txn[], days: number): MonthFacts["vsLastMonth"] {
+  const before = prev.filter((t) => Number(t.date.slice(8, 10)) <= days);
+  if (!before.length) return undefined;
+  const a = new Map(categoryTotals(now).map((c) => [c.label, c.total]));
+  const b = new Map(categoryTotals(before).map((c) => [c.label, c.total]));
+  const changes = [...new Set([...a.keys(), ...b.keys()])]
+    .filter((label) => label !== "Not sorted yet")
+    .map((label) => ({ label, now: a.get(label) ?? 0, before: b.get(label) ?? 0, diff: cents((a.get(label) ?? 0) - (b.get(label) ?? 0)) }))
+    .filter((c) => Math.abs(c.diff) >= 5)
+    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff))
+    .slice(0, 4);
+  return {
+    days,
+    now: cents(now.reduce((s, t) => s + t.amount, 0)),
+    before: cents(before.reduce((s, t) => s + t.amount, 0)),
+    changes,
   };
 }
 

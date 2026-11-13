@@ -228,6 +228,7 @@ export async function runPrivate(req: PrivateRequest): Promise<AiAnswer> {
     });
   }
   const mode = settings.simulateNoDevice ? InferenceMode.ONLY_IN_CLOUD : InferenceMode.PREFER_ON_DEVICE;
+  const tModel = performance.now(); // time the model, not the seconds spent reading the preview
   try {
     const r = await generate(mode, req.redacted, { system: req.system });
     return log(req.task, req.label, {
@@ -238,7 +239,7 @@ export async function runPrivate(req: PrivateRequest): Promise<AiAnswer> {
       sent: r.where === "cloud" ? req.redacted : undefined,
       mode,
       note,
-      ms: ms(),
+      ms: Math.round(performance.now() - tModel),
     });
   } catch (e) {
     return log(req.task, req.label, {
@@ -324,6 +325,7 @@ export async function sortMerchants(merchants: string[]): Promise<SortOutcome> {
     });
     if (!ok) return { status: "declined" };
   }
+  const tModel = performance.now();
   const mode = local
     ? InferenceMode.ONLY_ON_DEVICE
     : settings.simulateNoDevice
@@ -342,7 +344,7 @@ export async function sortMerchants(merchants: string[]): Promise<SortOutcome> {
       sent: r.where === "cloud" ? prompt : undefined,
       mode,
       note: r.where === "cloud" ? "Merchant names only." : undefined,
-      ms: Math.round(performance.now() - t0),
+      ms: Math.round(performance.now() - (local ? t0 : tModel)),
     });
     return { status: "done", map, route: r.where, answer };
   } catch (e) {

@@ -18,7 +18,7 @@ const TONE_RULES: Record<Tone, string> = {
   chill: "Chill: lowercase, relaxed and warm, like a friend texting. At most one emoji. Never preachy.",
   strict: "Strict: sentence case, short and direct, like a coach. No emoji. Clear instructions, no lecturing.",
   roast:
-    "Roast: lowercase, playful teasing about the spending, like a funny friend. Joke about the purchases, never the person: nothing about their looks, intelligence, income, background, rent or other essentials. Always land on something helpful. At most one emoji.",
+    "Roast: lowercase, playful teasing about the spending, like a funny friend. Joke about the purchases, never the person: nothing about their looks, intelligence, income, background, rent or other essentials, and never joke about not being able to afford food, rent or basics. End with one helpful, practical suggestion. At most one emoji.",
 };
 
 const MONEY_RULES = `Hard rules:
@@ -49,7 +49,7 @@ Rules:
 
 export const TASKS = {
   recap: (data: string) =>
-    `DATA:\n${data}\n\nWrite a short recap of this month for them. Mention the biggest spending category and one thing worth a look (a subscription change or a flagged charge). End with one small, concrete next step.`,
+    `DATA:\n${data}\n\nWrite a short recap of this month for them. Mention the biggest spending category other than rent and bills, what changed compared with last month if DATA says, and one thing worth a look (a subscription change or a flagged charge). End with one small, concrete next step.`,
   checkin: (data: string) =>
     `DATA:\n${data}\n\nWrite this week's check-in: how this week's spending compares to their safe weekly number, and one small thing to do for the rest of the week.`,
   plan: (data: string) =>

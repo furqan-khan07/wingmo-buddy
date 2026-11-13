@@ -95,6 +95,17 @@ describe("the number guard", () => {
     expect(r.ok).toBe(false);
     expect(r.unverified).toEqual(["$9,876", "37%"]);
   });
+
+  it("never matches a percentage against a dollar amount", () => {
+    expect(checkFigures("that's 25% of it", [25]).unverified).toEqual(["25%"]);
+    expect(checkFigures("about 78% take-home", [], [78]).ok).toBe(true);
+  });
+
+  it("accepts the same-days comparison figures the app computed", () => {
+    const c = ctx.month.vsLastMonth?.changes[0];
+    expect(c).toBeDefined();
+    expect(checkFigures(`${c!.label} is ${c!.diff > 0 ? "up" : "down"} $${Math.round(Math.abs(c!.diff))}`, allowed).ok).toBe(true);
+  });
 });
 
 describe("insights on the sample", () => {

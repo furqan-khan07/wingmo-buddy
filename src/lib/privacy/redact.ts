@@ -57,6 +57,14 @@ export function fullContext(ctx: MoneyContext): string {
     lines.push(`${monthName(m.month).toUpperCase()}${m.partial ? ` (first ${m.days} days)` : ""}: spent ${money(m.spent)}.${m.prev ? ` Previous month: ${money(m.prev.spent)}.` : ""}`);
     lines.push(`- By category: ${m.categories.slice(0, 6).map((c) => `${c.label} ${money(c.total)}`).join(", ")}.`);
     if (m.topMerchants.length) lines.push(`- Top places: ${m.topMerchants.map((t) => `${t.merchant} ${money(t.total)} (${t.count}x)`).join(", ")}.`);
+    const v = m.vsLastMonth;
+    if (v) {
+      lines.push(
+        `- Compared with the same ${v.days} days last month: ${money(v.now)} now vs ${money(v.before)} then. Biggest changes: ${v.changes
+          .map((c) => `${c.label} ${money(c.now)} vs ${money(c.before)} (${c.diff > 0 ? "up" : "down"} ${money(Math.abs(c.diff))})`)
+          .join(", ")}.`,
+      );
+    }
   }
   if (ctx.subs.length) {
     lines.push(
@@ -78,7 +86,11 @@ export function redactedContext(ctx: MoneyContext): string {
     if (p.savePerPaycheque) lines.push(`- Plan: set aside about ${money(coarse(p.savePerPaycheque))} per paycheque for the next study term.`);
     lines.push(`- Safe to spend: about ${money(coarse(p.safeWeekly))} per week.`);
     if (p.shortfall) lines.push(`- The plan is short by about ${money(coarse(p.shortfall))}.`);
-    if (p.studyTerm) lines.push(`- The study term needs about ${money(coarse(p.need))}, tuition included.`);
+    if (p.studyTerm) {
+      lines.push(
+        `- The study term needs about ${money(coarse(p.need))} in total: tuition and fees about ${money(coarse(p.study.upfront))}, bills about ${money(coarse(p.study.fixed))}, planned spending about ${money(coarse(p.study.flexible))}, plus goals and a buffer.`,
+      );
+    }
   }
   if (ctx.week) lines.push(`- This week so far: about ${money(coarse(ctx.week.spent))} of ${money(coarse(ctx.week.planned))}.`);
   if (ctx.month) {
@@ -87,6 +99,14 @@ export function redactedContext(ctx: MoneyContext): string {
       .slice(0, 5)
       .map((c) => `${c.label} ~${money(coarse(c.total))}`);
     lines.push(`- Spending this month by category: ${cats.join(", ")}.`);
+    const v = ctx.month.vsLastMonth;
+    if (v) {
+      lines.push(
+        `- Compared with the same ${v.days} days last month: about ${money(coarse(v.now))} now vs about ${money(coarse(v.before))} then. Biggest changes: ${v.changes
+          .map((c) => `${c.label} ${c.diff > 0 ? "up" : "down"} about ${money(Math.abs(coarse(c.diff)))}`)
+          .join(", ")}.`,
+      );
+    }
   }
   if (ctx.subs.length) {
     const total = ctx.subs.reduce((a, s) => a + s.monthly, 0);
@@ -104,6 +124,8 @@ export function contextFigures(ctx: MoneyContext): number[] {
   if (ctx.month) {
     out.push(ctx.month.spent, ctx.month.income, ...ctx.month.categories.map((c) => c.total), ...ctx.month.topMerchants.map((t) => t.total));
     if (ctx.month.prev) out.push(ctx.month.prev.spent);
+    const v = ctx.month.vsLastMonth;
+    if (v) out.push(v.now, v.before, ...v.changes.flatMap((c) => [c.now, c.before, Math.abs(c.diff)]));
   }
   for (const s of ctx.subs) out.push(s.monthly, s.yearly, ...(s.priceUp ? [s.priceUp.from, s.priceUp.to] : []));
   for (const f of ctx.flags ?? []) out.push(f.amount);

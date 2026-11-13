@@ -26,7 +26,7 @@ export function findFigures(text: string): { token: string; index: number }[] {
  * `allowed` is every number the app computed for this answer. A figure passes
  * if it's within a dollar of one of them, or equals its coarse (rounded) form.
  */
-export function checkFigures(text: string, allowed: number[]): GuardResult {
+export function checkFigures(text: string, allowed: number[], allowedPercents: number[] = []): GuardResult {
   const ok = new Set<number>();
   for (const n of allowed) {
     if (!Number.isFinite(n)) continue;
@@ -38,6 +38,11 @@ export function checkFigures(text: string, allowed: number[]): GuardResult {
   for (const { token } of findFigures(text)) {
     const v = Math.abs(value(token));
     if (!Number.isFinite(v)) continue;
+    // A percentage passes only if the app computed that exact percentage; it's never matched against dollar amounts.
+    if (token.trim().endsWith("%")) {
+      if (!allowedPercents.some((p) => Math.abs(p - v) < 0.5)) unverified.push(token.trim());
+      continue;
+    }
     const r = Math.round(v);
     const pass = ok.has(r) || ok.has(r - 1) || ok.has(r + 1) || ok.has(Math.floor(v)) || ok.has(Math.ceil(v));
     if (!pass) unverified.push(token.trim());
