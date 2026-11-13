@@ -4,9 +4,9 @@ A money planner and buddy for Canadian co-op students, built on Firebase AI Logi
 
 Co-op money works in bursts. You get four months of paycheques, then four months with none, and tuition is due on the first day of the study term. Most budgeting apps think in calendar months, which is the wrong shape for that. Wingmo Buddy plans across the whole cycle. It tells you how much of each paycheque to set aside so the next study term is covered, and what's actually safe to spend each week until then.
 
-You can import your bank's CSV export, or try it with a made-up student's statements. You don't need an account: your statements are parsed and stored in your browser. If you want your plan on another device, you can create an optional account. Its backup is end-to-end encrypted, so the server only ever holds ciphertext.
+You can import your bank's CSV export, or press **Try the demo** to explore with a made-up student's statements, no login needed. You don't need an account: your statements are parsed and stored in your browser. If you want your plan on another device, you can create an optional account. Its backup is end-to-end encrypted, so the server only ever holds ciphertext.
 
-**Live:** _hosted link goes here once deployed_
+**Live:** https://wingmo-buddy.web.app (soon https://buddy.wingmo.app). **Demo link:** https://wingmo-buddy.web.app/?demo opens the made-up student straight away.
 
 ## What it does
 
@@ -53,7 +53,11 @@ Guest mode is the default and doesn't even load the account code. If you sign in
 
 The account menu has a "see what the server stores" view that shows the raw document: a revision, a timestamp, the KDF settings and base64 ciphertext.
 
-**Judge demo account:** the Devpost testing instructions include a ready-made login. Its data is regenerated from the built-in sample on every sign-in, so nothing a visitor does to it sticks.
+### The demo
+
+**Try the demo** (or any link with `?demo`) opens Maya, a made-up co-op student, with statements, a work and study term plan, goals and a few weeks of check-ins. Everything works on it, including the AI, the privacy preview and the device/cloud badges.
+
+The demo lives in its own storage space in the browser, so opening it can't touch anyone's own data, and sync is paused while you're in it. The link gives a fresh copy every time it's opened, and "Start the demo over" resets it. If you create an account from inside the demo with nothing else on the device, the new account starts with the demo student, which is the quickest way to see the encrypted sync. There's also code for an optional shared demo login (`VITE_DEMO_EMAIL`) whose data re-seeds on every sign-in, but nobody needs it.
 
 ## Privacy, concretely
 
@@ -76,7 +80,7 @@ cp .env.example .env.local   # then fill it in, see below
 npm run dev
 ```
 
-Then open http://localhost:5173 and press "Try it with sample data".
+Then open http://localhost:5173 and press "Try the demo" (or open http://localhost:5173/?demo).
 
 ### Firebase setup (free Spark plan, no billing)
 
