@@ -4,7 +4,8 @@ import { getAI, GoogleAIBackend, type AI } from "firebase/ai";
 
 /**
  * Firebase setup: the app, App Check (required by Firebase AI Logic) and the
- * AI Logic service with the Gemini Developer API backend.
+ * AI Logic service with the Gemini Developer API backend. Auth and Firestore
+ * (only for the optional encrypted backup) are loaded lazily in lib/sync.
  *
  * The config comes from Vite env vars (see .env.example). If it's missing the
  * app still works: the planner, insights and check-in are plain code, and every
@@ -23,6 +24,10 @@ const config = {
 export const firebaseConfigured = Boolean(config.apiKey && config.projectId && config.appId);
 export const appCheckSiteKey: string | undefined = env.VITE_RECAPTCHA_SITE_KEY || undefined;
 export const cloudModelName: string | undefined = env.VITE_CLOUD_MODEL || undefined;
+/** Local development against the Auth + Firestore emulators (`npm run dev:emulators`). */
+export const useEmulators = Boolean(env.DEV && env.VITE_USE_EMULATORS === "true");
+/** The judges' demo account. Its data is regenerated from code on every sign-in, so it can't be wiped for good. */
+export const demoEmail: string | undefined = (env.VITE_DEMO_EMAIL as string | undefined)?.trim().toLowerCase() || undefined;
 
 let app: FirebaseApp | null = null;
 let ai: AI | null = null;
@@ -33,8 +38,8 @@ declare global {
   var FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string | undefined;
 }
 
-export function getFirebaseAI(): AI | null {
-  if (ai || !firebaseConfigured) return ai;
+export function getFirebaseApp(): FirebaseApp | null {
+  if (app || !firebaseConfigured) return app;
   app = initializeApp(config);
 
   // Local development: the SDK prints a debug token to the console, which you
@@ -49,8 +54,14 @@ export function getFirebaseAI(): AI | null {
     });
     appCheckOn = true;
   }
+  return app;
+}
 
-  ai = getAI(app, { backend: new GoogleAIBackend() });
+export function getFirebaseAI(): AI | null {
+  if (ai) return ai;
+  const a = getFirebaseApp();
+  if (!a) return null;
+  ai = getAI(a, { backend: new GoogleAIBackend() });
   return ai;
 }
 

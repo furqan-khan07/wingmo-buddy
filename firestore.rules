@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Wingmo Buddy keeps one encrypted vault per user. The server only ever sees
+// ciphertext and wrapped keys; the keys to open them stay on the user's devices.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /vaults/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function sealed(m) {
+        return m is map
+          && m.keys().hasOnly(['iv', 'data'])
+          && m.iv is bytes && m.iv.size() == 12
+          && m.data is bytes;
+      }
+
+      function valid(d) {
+        return d.keys().hasOnly(['v', 'kdf', 'wrappedKey', 'recoveryKey', 'blob', 'rev', 'size', 'updatedAt'])
+          && d.v == 1
+          && d.kdf is map
+          && sealed(d.wrappedKey)
+          && sealed(d.recoveryKey)
+          && sealed(d.blob)
+          && d.blob.data.size() < 900000
+          && d.rev is int
+          && d.size is int
+          && d.updatedAt == request.time;
+      }
+
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && valid(request.resource.data) && request.resource.data.rev == 1;
+      // Every write bumps the revision by exactly one, so two devices can't silently overwrite each other.
+      allow update: if isOwner() && valid(request.resource.data) && request.resource.data.rev == resource.data.rev + 1;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

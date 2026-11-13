@@ -16,3 +16,6 @@ firebase-debug.log*
 # Local editor/agent config
 .claude/
 *.tsbuildinfo
+!.env.emulator
+firestore-debug.log
+*-debug.log
