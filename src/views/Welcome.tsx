@@ -9,7 +9,7 @@ import { useApp } from "../state/app";
 
 /** First screen: what this is, and two ways in. No sign-up. */
 export function Welcome({ onOpenPrivacy, onOpenAccount }: { onOpenPrivacy: () => void; onOpenAccount: () => void }) {
-  const { loadSample, importFiles, today } = useApp();
+  const { startDemo, importFiles, today } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [results, setResults] = useState<ImportResult[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -56,11 +56,12 @@ export function Welcome({ onOpenPrivacy, onOpenAccount }: { onOpenPrivacy: () =>
             <Button
               onClick={async () => {
                 setLoading(true);
-                await loadSample();
+                await startDemo();
               }}
               disabled={loading}
+              className="h-12 px-6 text-[15px]"
             >
-              {loading ? "Loading the sample" : "Try it with sample data"}
+              {loading ? "Opening the demo" : "Try the demo"}
             </Button>
             <Button variant="line" onClick={() => input.current?.click()}>
               Import a bank CSV
@@ -68,7 +69,7 @@ export function Welcome({ onOpenPrivacy, onOpenAccount }: { onOpenPrivacy: () =>
             <input ref={input} type="file" accept=".csv,text/csv" multiple className="hidden" onChange={(e) => handle(e.target.files)} />
           </div>
           <p className="mt-3 text-[13px] text-faint">
-            No account needed. The sample is a made-up student with made-up statements.
+            No login. The demo is a made-up co-op student with made-up statements, ready to explore.
             {firebaseConfigured && (
               <>
                 {" "}

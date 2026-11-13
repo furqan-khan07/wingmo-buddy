@@ -12,6 +12,7 @@ import { Planner } from "./views/Planner";
 import { Spending } from "./views/Spending";
 import { Today } from "./views/Today";
 import { Welcome } from "./views/Welcome";
+import { DemoBanner } from "./components/DemoBanner";
 
 export type View = "today" | "spending" | "plan" | "ask";
 
@@ -28,7 +29,7 @@ function viewFromHash(): View {
 }
 
 export function App() {
-  const { ready, txns, hasPlan, prefs, setTone, router } = useApp();
+  const { ready, txns, hasPlan, prefs, setTone, router, space } = useApp();
   const [view, setView] = useState<View>(viewFromHash);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -100,6 +101,7 @@ export function App() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:pb-16">
+        {space === "demo" && <DemoBanner onLeave={() => go("today")} />}
         {empty ? (
           <Welcome onOpenPrivacy={() => setPrivacyOpen(true)} onOpenAccount={() => setAccountOpen(true)} />
         ) : view === "today" ? (

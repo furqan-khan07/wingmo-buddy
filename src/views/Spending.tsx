@@ -17,7 +17,7 @@ const SOURCE_STYLE: Record<SortSource, string> = {
 };
 
 export function Spending() {
-  const { txns, subs, overlaps, flags, files, importFiles } = useApp();
+  const { txns, subs, overlaps, flags, files, importFiles, space } = useApp();
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -27,7 +27,11 @@ export function Spending() {
             {txns.length} transactions from {files.map((f) => f.name).join(" and ") || "your imports"}.
           </p>
         </div>
-        <ImportMore importFiles={importFiles} />
+        {space === "main" ? (
+          <ImportMore importFiles={importFiles} />
+        ) : (
+          <p className="max-w-[30ch] text-right text-[13px] text-muted">Leave the demo to import your own bank CSV. It stays separate from the demo.</p>
+        )}
       </div>
 
       <SortBanner />

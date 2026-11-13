@@ -11,7 +11,7 @@ import { money } from "../lib/money";
 import { useApp } from "../state/app";
 
 export function Today({ go }: { go: (v: View, draft?: string) => void }) {
-  const { plan, hasPlan, planInput, today, week, month, flags, subs, context, prefs, txns } = useApp();
+  const { plan, hasPlan, planInput, today, week, pastWeeks, month, flags, subs, context, prefs, txns } = useApp();
   const [q, setQ] = useState("");
 
   const checkin = useTask("checkin", useCallback(() => weeklyCheckIn(context, prefs.tone), [context, prefs.tone]), hasPlan && txns.length > 0);
@@ -66,6 +66,30 @@ export function Today({ go }: { go: (v: View, draft?: string) => void }) {
                   : `${money(week.left)} left. The line shows where an even pace would put you today.`}{" "}
                 Bills and rent aren't counted here, they're already in the plan.
               </p>
+              {pastWeeks.length > 0 && (
+                <div className="mt-4">
+                  <p className="text-[12px] font-medium text-muted">Past check-ins, against today's {money(week.planned)}</p>
+                  <ul className="mt-1.5 space-y-1">
+                    {pastWeeks.map((w) => {
+                      const overBy = w.spent - week.planned;
+                      return (
+                        <li key={w.weekStart} className="flex items-center gap-3 text-[13px]">
+                          <span className="w-24 shrink-0 text-muted">Week of {shortDate(w.weekStart, today)}</span>
+                          <span className="h-1.5 flex-1 rounded-full bg-[#eceeea]">
+                            <span
+                              className={`block h-full rounded-full ${overBy > 0 ? "bg-amber" : "bg-jade"}`}
+                              style={{ width: `${Math.min(100, (w.spent / Math.max(week.planned, ...pastWeeks.map((p) => p.spent), 1)) * 100)}%` }}
+                            />
+                          </span>
+                          <span className="num w-28 text-right">
+                            {money(w.spent)} <span className={overBy > 0 ? "text-amber" : "text-jade-deep"}>{overBy > 0 ? `+${money(overBy)}` : "under"}</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
               <div className="mt-5">
                 <AiSlot task={checkin} cta="Get Wingmo's check-in" />
               </div>

@@ -312,6 +312,22 @@ export function weekCheckIn(txns: Txn[], today: string, safeWeekly: number): Wee
   };
 }
 
+export type PastWeek = { weekStart: string; spent: number };
+
+/** Flexible spending in each of the last few full weeks (newest first), for the check-in history. */
+export function pastWeeks(txns: Txn[], today: string, count = 3): PastWeek[] {
+  const thisWeek = startOfWeek(today);
+  const out: PastWeek[] = [];
+  for (let i = 1; i <= count; i++) {
+    const start = addDays(thisWeek, -7 * i);
+    const end = addDays(start, 6);
+    const inWeek = txns.filter((t) => t.date >= start && t.date <= end && isFlexible(t));
+    if (!txns.some((t) => t.date <= end)) break; // no data that far back
+    out.push({ weekStart: start, spent: cents(inWeek.reduce((a, t) => a + t.amount, 0)) });
+  }
+  return out;
+}
+
 /** Average monthly bills and flexible spending, to pre-fill the planner from your statements. */
 export function monthlyAverages(txns: Txn[]): { fixed: number; flexible: number; months: number } {
   const spending = txns.filter(isSpending);

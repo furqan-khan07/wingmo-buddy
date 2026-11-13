@@ -93,7 +93,9 @@ const KDF_UID: Kdf = { alg: "PBKDF2-SHA256", iterations: KDF_ITERATIONS, salt: "
 export function AccountProvider({ children }: { children: ReactNode }) {
   const app = useApp();
   // These three are stable callbacks/values, so effects below don't re-run on every render.
-  const { replaceData, deleteEverything, today } = app;
+  const { replaceData, deleteEverything, today, enterMain } = app;
+  const spaceRef = useRef(app.space);
+  spaceRef.current = app.space;
   const [status, setStatus] = useState<AccountStatus>(firebaseConfigured ? (hasAccountHint() ? "loading" : "guest") : "off");
   const [user, setUser] = useState<AccountUser | null>(null);
   const [sync, setSync] = useState<SyncState>({ phase: "idle" });
@@ -135,6 +137,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       stopWatch.current = await watchVault(uid, async (doc) => {
         setVault(doc);
         if (!doc || !dataKey.current || doc.rev <= rev.current) return;
+        if (spaceRef.current !== "main") return; // never pour account data into the demo
         // Another device saved. Take it if nothing is waiting to upload here; otherwise the next push merges.
         if (fingerprint(dataRef.current) !== synced.current) return;
         try {
@@ -277,6 +280,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(
     (email: string, password: string) =>
       run(async () => {
+        // From the demo with nothing of your own yet, the new account starts with the demo student.
+        dataRef.current = await enterMain(true);
         const { user: u, master } = await signUpWithEmail(email, password);
         fbUser.current = u;
         await createFromDevice(u, master, KDF_EMAIL);
@@ -287,6 +292,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     (email: string, password: string) =>
       run(async () => {
+        dataRef.current = await enterMain(false);
         const { user: u, master, afterReset } = await signInWithEmail(email, password);
         fbUser.current = u;
         setUser(describe(u));
@@ -315,6 +321,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const signInGoogle = useCallback(
     () =>
       run(async () => {
+        dataRef.current = await enterMain(true);
         const u = await signInWithGoogle();
         fbUser.current = u;
         setUser(describe(u));
@@ -330,6 +337,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       run(async () => {
         const u = fbUser.current;
         if (!u) throw new Error("You're signed out. Sign in again.");
+        dataRef.current = await enterMain(false);
         const master = providerOf(u) === "google" ? await passphraseMaster(u.uid, secret) : await emailMaster(u.email ?? "", secret);
         const doc = await readVault(u.uid);
         if (!doc) {
@@ -401,7 +409,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const push = useCallback(async () => {
     const u = fbUser.current;
     const key = dataKey.current;
-    if (!u || !key) return;
+    if (!u || !key || spaceRef.current !== "main") return;
     const local = dataRef.current;
     const print = fingerprint(local);
     if (print === synced.current) return;
@@ -432,11 +440,30 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   // Upload a moment after anything changes.
   useEffect(() => {
-    if (status !== "unlocked") return;
+    if (status !== "unlocked" || app.space !== "main") return; // sync pauses while you're in the demo
     if (fingerprint(app.data) === synced.current) return;
     const t = setTimeout(() => void push(), 1200);
     return () => clearTimeout(t);
-  }, [app.data, status, push]);
+  }, [app.data, app.space, status, push]);
+
+  // Coming back from the demo while signed in: take the backup if another device changed it meanwhile.
+  const lastSpace = useRef(app.space);
+  useEffect(() => {
+    const was = lastSpace.current;
+    lastSpace.current = app.space;
+    if (was === "demo" && app.space === "main" && status === "unlocked" && fbUser.current && dataKey.current) {
+      const u = fbUser.current;
+      const key = dataKey.current;
+      readVault(u.uid)
+        .then(async (doc) => {
+          if (!doc || doc.rev <= rev.current) return;
+          const remote = await openState<SyncedData>(key, doc.blob, u.uid);
+          rev.current = doc.rev;
+          apply(remote);
+        })
+        .catch(() => undefined);
+    }
+  }, [app.space, status, apply]);
 
   const refreshVault = useCallback(async () => {
     if (fbUser.current) setVault(await readVault(fbUser.current.uid));
