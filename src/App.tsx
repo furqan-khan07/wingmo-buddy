@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AccountButton, AccountDialog, AccountNotice, RecoveryKeyModal } from "./components/Account";
 import { ConsentModal } from "./components/ConsentModal";
 import { Logo } from "./components/Logo";
 import { PrivacyPanel } from "./components/PrivacyPanel";
@@ -30,6 +31,7 @@ export function App() {
   const { ready, txns, hasPlan, prefs, setTone, router } = useApp();
   const [view, setView] = useState<View>(viewFromHash);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [askDraft, setAskDraft] = useState("");
 
   useEffect(() => {
@@ -92,13 +94,14 @@ export function App() {
               <span className="hidden sm:inline">{status}</span>
               <span className="sm:hidden">Privacy</span>
             </button>
+            <AccountButton onOpen={() => setAccountOpen(true)} />
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 md:pb-16">
         {empty ? (
-          <Welcome onOpenPrivacy={() => setPrivacyOpen(true)} />
+          <Welcome onOpenPrivacy={() => setPrivacyOpen(true)} onOpenAccount={() => setAccountOpen(true)} />
         ) : view === "today" ? (
           <Today go={go} />
         ) : view === "spending" ? (
@@ -132,6 +135,9 @@ export function App() {
       </footer>
 
       <ConsentModal />
+      <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} />
+      <RecoveryKeyModal />
+      <AccountNotice />
       <PrivacyPanel open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );

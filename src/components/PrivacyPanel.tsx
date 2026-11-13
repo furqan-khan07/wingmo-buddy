@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEVICE_LABEL } from "../lib/ai/device";
 import { appCheckEnabled } from "../lib/ai/firebase";
 import { clearEvents, prepareDevice, refreshDevice, type AiEvent } from "../lib/ai/router";
+import { useAccount } from "../state/account";
 import { useApp } from "../state/app";
 import { RouteBadge, routeLabel } from "./AiAnswerView";
 import { Button, Toggle } from "./ui";
@@ -28,6 +29,7 @@ export function PrivacyPanel({ open, onClose }: { open: boolean; onClose: () => 
 
 function PanelBody({ onClose }: { onClose: () => void }) {
   const { router, setRouter, txns, files, deleteEverything } = useApp();
+  const account = useAccount();
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -143,17 +145,27 @@ function PanelBody({ onClose }: { onClose: () => void }) {
           <h3 className="text-[14px] font-semibold">Your data</h3>
           <p className="mt-1 text-[14px] text-muted">
             {txns.length
-              ? `${txns.length} transactions from ${files.length} file${files.length === 1 ? "" : "s"}, stored in this browser only (IndexedDB). No account, no server copy.`
+              ? `${txns.length} transactions from ${files.length} file${files.length === 1 ? "" : "s"}, stored in this browser (IndexedDB). ${
+                  account.status === "unlocked"
+                    ? `Backed up for ${account.user?.email}, encrypted on this device first, so the server only holds ciphertext.`
+                    : "No account, no server copy."
+                }`
               : "Nothing stored yet."}
           </p>
           {confirmDelete ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[13px]">Delete all transactions, your plan and the activity log?</span>
+              <span className="text-[13px]">
+                {account.status === "unlocked" || account.status === "locked"
+                  ? "Sign out and delete everything on this device? Your encrypted backup stays (delete it from your account if you want it gone)."
+                  : "Delete all transactions, your plan and the activity log?"}
+              </span>
               <Button
                 variant="danger"
                 size="sm"
                 onClick={async () => {
-                  await deleteEverything();
+                  // Signed in: sign out first, so the empty device doesn't sync over the backup.
+                  if (account.status === "unlocked" || account.status === "locked") await account.signOut(true);
+                  else await deleteEverything();
                   setConfirmDelete(false);
                   onClose();
                 }}

@@ -29,8 +29,24 @@ import type { CategoryKey } from "../lib/statements/merchants";
 import { generateSample } from "../lib/statements/sample";
 import { applyCategories, importCsv, mergeTxns, type ImportResult, type SortSource, type Txn } from "../lib/statements/transactions";
 import { DEFAULT_PREFS, loadAll, save, wipe, type ImportedFile, type Prefs } from "../lib/store/db";
+import type { SyncedData } from "../lib/sync/merge";
 
 export const EMPTY_PLAN: PlanInput = { savings: 0, buffer: 500, terms: [], goals: [] };
+
+/** The made-up student's statements and plan, run through the real import code. */
+export function buildSampleData(today: string): { txns: Txn[]; files: ImportedFile[]; plan: PlanInput } {
+  const sample = generateSample(today);
+  let txns: Txn[] = [];
+  const files: ImportedFile[] = [];
+  for (const f of sample.files) {
+    const r = importCsv(f.text, f.name);
+    if (r.ok) {
+      txns = mergeTxns(txns, r.txns);
+      files.push({ name: f.name, rows: r.txns.length, at: new Date().toISOString(), sample: true });
+    }
+  }
+  return { txns, files, plan: sample.plan };
+}
 
 type AppState = {
   ready: boolean;
@@ -61,6 +77,10 @@ type AppState = {
   setTone: (t: Tone) => void;
   setRouter: (s: Partial<RouterSettings>) => void;
   deleteEverything: () => Promise<void>;
+  /** Everything the encrypted backup holds. */
+  data: SyncedData;
+  /** Replaces local data with a copy from the backup (or the demo seed). */
+  replaceData: (d: SyncedData) => void;
 };
 
 const Ctx = createContext<AppState | null>(null);
@@ -126,23 +146,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const loadSample = useCallback(async () => {
-    const sample = generateSample(today);
-    let next: Txn[] = [];
-    const nf: ImportedFile[] = [];
-    for (const f of sample.files) {
-      const r = importCsv(f.text, f.name);
-      if (r.ok) {
-        next = mergeTxns(next, r.txns);
-        nf.push({ name: f.name, rows: r.txns.length, at: new Date().toISOString(), sample: true });
-      }
-    }
-    persistTxns(next);
-    setFiles(nf);
-    save("files", nf);
+    const sample = buildSampleData(today);
+    persistTxns(sample.txns);
+    setFiles(sample.files);
+    save("files", sample.files);
     setPlanInput(sample.plan);
     save("plan", sample.plan);
     setAnswers({});
   }, [today, persistTxns]);
+
+  const replaceData = useCallback((d: SyncedData) => {
+    setTxns(d.txns);
+    save("txns", d.txns);
+    setFiles(d.files);
+    save("files", d.files);
+    setPlanInput(d.plan);
+    save("plan", d.plan);
+    setPrefs((p) => {
+      const next = { ...p, tone: d.tone };
+      save("prefs", next);
+      return next;
+    });
+    setAnswers({});
+  }, []);
 
   const setCategories = useCallback(
     (map: Record<string, CategoryKey>, source: SortSource, overwrite = false) => {
@@ -190,6 +216,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setAnswer = useCallback((key: string, a: TaskResult) => setAnswers((prev) => ({ ...prev, [key]: a })), []);
 
+  const data = useMemo<SyncedData>(() => ({ v: 1, txns, files, plan: planInput, tone: prefs.tone }), [txns, files, planInput, prefs.tone]);
+
   const derived = useMemo(() => {
     const input = planInput ?? EMPTY_PLAN;
     const plan = computePlan(input, today);
@@ -222,6 +250,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTone,
     setRouter,
     deleteEverything,
+    data,
+    replaceData,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

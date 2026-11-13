@@ -1,13 +1,14 @@
 import { useRef, useState } from "react";
 import { Timeline } from "../components/Timeline";
 import { Button } from "../components/ui";
+import { firebaseConfigured } from "../lib/ai/firebase";
 import { addDays } from "../lib/dates";
 import type { Term } from "../lib/planner/plan";
 import type { ImportResult } from "../lib/statements/transactions";
 import { useApp } from "../state/app";
 
 /** First screen: what this is, and two ways in. No sign-up. */
-export function Welcome({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
+export function Welcome({ onOpenPrivacy, onOpenAccount }: { onOpenPrivacy: () => void; onOpenAccount: () => void }) {
   const { loadSample, importFiles, today } = useApp();
   const input = useRef<HTMLInputElement>(null);
   const [results, setResults] = useState<ImportResult[]>([]);
@@ -66,7 +67,17 @@ export function Welcome({ onOpenPrivacy }: { onOpenPrivacy: () => void }) {
             </Button>
             <input ref={input} type="file" accept=".csv,text/csv" multiple className="hidden" onChange={(e) => handle(e.target.files)} />
           </div>
-          <p className="mt-3 text-[13px] text-faint">No account, no login. The sample is a made-up student with made-up statements.</p>
+          <p className="mt-3 text-[13px] text-faint">
+            No account needed. The sample is a made-up student with made-up statements.
+            {firebaseConfigured && (
+              <>
+                {" "}
+                <button type="button" onClick={onOpenAccount} className="font-medium text-muted underline underline-offset-2 hover:text-ink">
+                  Have an account? Sign in
+                </button>
+              </>
+            )}
+          </p>
           {failed.length > 0 && (
             <div className="mt-4 rounded-2xl bg-amber-wash p-3 text-[13px] text-amber" role="alert">
               {failed.map((r) => (
