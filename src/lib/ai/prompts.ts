@@ -32,7 +32,7 @@ export function privateSystem(tone: Tone, sentences: string): string {
 Voice: ${TONE_RULES[tone]}
 
 ${MONEY_RULES}
-- Keep it to ${sentences}. Plain text, no markdown, no lists.`;
+- Keep it to ${sentences}. Plain text, no markdown, no lists. Don't open with a greeting like "hey"; get straight to it.`;
 }
 
 export function generalSystem(tone: Tone): string {
@@ -71,15 +71,17 @@ const CATEGORY_HINTS: Record<(typeof MODEL_CATEGORIES)[number], string> = {
   phone_internet: "phone and internet providers",
   shopping: "stores, online shopping, clothes, electronics, books, printing",
   entertainment: "movies, games, comics, events, hobbies, climbing gyms and sports venues",
-  housing: "rent, utilities, laundromats, home insurance",
+  housing: "rent, utilities, laundry and laundromats (including coin laundry), home insurance",
   health: "pharmacies, gyms, clinics, dentists",
-  fees: "bank fees and interest",
+  fees: "charges from your own bank or card: account fees, interest, overdraft, foreign exchange. Never a store or a service",
   other: "anything that doesn't fit",
 };
 
 export function sortPrompt(merchants: string[]): string {
   const cats = MODEL_CATEGORIES.map((c) => `- ${c}: ${CATEGORY_HINTS[c]}`).join("\n");
-  return `Categories:\n${cats}\n\nPut each merchant in exactly one category. Use the merchant name exactly as written.\n\nMerchants:\n${merchants.map((m) => `- ${m}`).join("\n")}`;
+  // Made-up examples (none of them are in the sample data) to anchor the small on-device model.
+  const examples = "Examples: Sunny Suds Laundromat → housing; Bubble Tea Corner → eating_out; Ace Bike Shop → transport; Comet Comics → entertainment.";
+  return `Categories:\n${cats}\n\n${examples}\n\nPut each merchant in exactly one category. Use the merchant name exactly as written.\n\nMerchants:\n${merchants.map((m) => `- ${m}`).join("\n")}`;
 }
 
 export const CLASSIFY_SYSTEM = `You decide whether a question is about the asker's own money (private) or about how money works in general (general). Answer with one word.`;

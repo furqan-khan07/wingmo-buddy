@@ -12,6 +12,7 @@ import { MODEL_CATEGORIES, type CategoryKey } from "../statements/merchants";
 import { DEVICE_IO, deviceAvailability, type DeviceState } from "./device";
 import { cloudModelName, getFirebaseAI } from "./firebase";
 import { CLASSIFY_SYSTEM, SORT_SYSTEM, sortPrompt } from "./prompts";
+import { tidy } from "./tidy";
 
 /**
  * The privacy router.
@@ -167,10 +168,20 @@ function model(mode: InferenceMode, opts: ModelOpts): GenerativeModel {
   return m;
 }
 
+// Gemini Nano works through one prompt at a time. Queueing on-device requests
+// means the first answer arrives quickly instead of every answer arriving slowly.
+let deviceQueue: Promise<unknown> = Promise.resolve();
+
 async function generate(mode: InferenceMode, prompt: string, opts: ModelOpts) {
-  const result = await model(mode, opts).generateContent(prompt);
-  const where: Route = result.response.inferenceSource === InferenceSource.ON_DEVICE ? "device" : "cloud";
-  return { text: result.response.text().trim(), where };
+  const call = async () => {
+    const result = await model(mode, opts).generateContent(prompt);
+    const where: Route = result.response.inferenceSource === InferenceSource.ON_DEVICE ? "device" : "cloud";
+    return { text: tidy(result.response.text()), where };
+  };
+  if (mode !== InferenceMode.ONLY_ON_DEVICE) return call();
+  const run = deviceQueue.then(call, call);
+  deviceQueue = run.catch(() => undefined);
+  return run;
 }
 
 /**

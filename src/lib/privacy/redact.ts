@@ -54,7 +54,9 @@ export function fullContext(ctx: MoneyContext): string {
   }
   if (ctx.month) {
     const m = ctx.month;
-    lines.push(`${monthName(m.month).toUpperCase()}${m.partial ? ` (first ${m.days} days)` : ""}: spent ${money(m.spent)}.${m.prev ? ` Previous month: ${money(m.prev.spent)}.` : ""}`);
+    // A partial month is only compared with the same days of last month (below), never with a whole month.
+    const prevTotal = m.prev && !(m.partial && m.vsLastMonth) ? ` All of last month: ${money(m.prev.spent)}.` : "";
+    lines.push(`${monthName(m.month).toUpperCase()}${m.partial ? ` SO FAR (first ${m.days} days)` : ""}: spent ${money(m.spent)}.${prevTotal}`);
     lines.push(`- By category: ${m.categories.slice(0, 6).map((c) => `${c.label} ${money(c.total)}`).join(", ")}.`);
     if (m.topMerchants.length) lines.push(`- Top places: ${m.topMerchants.map((t) => `${t.merchant} ${money(t.total)} (${t.count}x)`).join(", ")}.`);
     const v = m.vsLastMonth;
