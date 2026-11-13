@@ -4,7 +4,7 @@ A money planner and buddy for Canadian co-op students, built on Firebase AI Logi
 
 Co-op money works in bursts. You get four months of paycheques, then four months with none, and tuition is due on the first day of the study term. Most budgeting apps think in calendar months, which is the wrong shape for that. Wingmo Buddy plans across the whole cycle. It tells you how much of each paycheque to set aside so the next study term is covered, and what's actually safe to spend each week until then.
 
-You can import your bank's CSV export, or try it with a made-up student's statements. There's no account and no login. Your statements are parsed and stored in your browser, and they never go to a server.
+You can import your bank's CSV export, or try it with a made-up student's statements. You don't need an account: your statements are parsed and stored in your browser. If you want your plan on another device, you can create an optional account. Its backup is end-to-end encrypted, so the server only ever holds ciphertext.
 
 **Live:** _hosted link goes here once deployed_
 
@@ -16,6 +16,7 @@ You can import your bank's CSV export, or try it with a made-up student's statem
 - **Co-op planner.** You enter your work and study terms, pay (hourly or take-home), bills, tuition and goals. It works out the per-paycheque savings, the weekly safe-to-spend number and a balance projection to the end of the study term.
 - **Can I afford it?** The planner decides yes, "yes with a trade-off" or not yet. The model explains the verdict in the tone you pick: chill, strict or roast.
 - **Buddy chat and weekly check-in.** Ask about your money, or about money in general (TFSA vs FHSA, credit scores). The check-in compares this week's spending to the plan.
+- **Optional account, encrypted sync.** Email/password or Google. Everything is encrypted on your device before upload. See below.
 
 ## How the hybrid AI is used
 
@@ -39,10 +40,26 @@ The app also works fully without any model. The planner, insights and check-in a
 
 Every number comes from deterministic code with unit tests (`src/lib/planner`, `src/lib/insights`). The model gets the numbers it's allowed to use, and a number guard checks its reply afterwards. Any dollar figure or percentage that the app didn't compute (or that isn't the rounded version of one) gets highlighted as "not one of your numbers". Rounding always goes the careful way: amounts to save round up, amounts you can spend round down.
 
+## Optional accounts: encrypted before upload
+
+Guest mode is the default and doesn't even load the account code. If you sign in, Wingmo backs your data up to Firestore, but only after encrypting it in the browser, the same way password managers do it:
+
+- Your password is stretched with PBKDF2-SHA256 (600,000 iterations, salted per user) into a master key on your device.
+- Firebase Auth never sees your password. It gets a one-way HKDF output of the master key instead, so even the auth server can't rebuild your encryption key.
+- A random AES-256-GCM data key encrypts the backup (JSON, gzipped). That key is stored wrapped twice: once with a key from your password, and once with a recovery key you're shown exactly once at sign-up.
+- Firestore holds one document per user: ciphertext, wrapped keys, a revision number. The security rules (`firestore.rules`) only let you touch your own document. They also reject anything that isn't ciphertext, and they require every write to bump the revision. Two devices merge instead of overwriting each other.
+- With Google sign-in there's no password to build a key from, so you pick a separate encryption passphrase. It never leaves the device.
+- If you forget your password, the reset email gets you back into the account, and the recovery key opens the old backup. Without either one, nobody can open it, us included. The app says so plainly before you need it.
+
+The account menu has a "see what the server stores" view that shows the raw document: a revision, a timestamp, the KDF settings and base64 ciphertext.
+
+**Judge demo account:** the Devpost testing instructions include a ready-made login. Its data is regenerated from the built-in sample on every sign-in, so nothing a visitor does to it sticks.
+
 ## Privacy, concretely
 
-- Statements are parsed in the browser and kept in IndexedDB. There's no backend, and "Delete everything" in the Privacy panel clears it.
-- The production build ships a Content-Security-Policy that only allows network requests to Firebase AI Logic, App Check and reCAPTCHA. Even a bug couldn't send your data somewhere else.
+- Statements are parsed in the browser and kept in IndexedDB. There's no backend of our own, and "Delete everything" in the Privacy panel clears it.
+- If you have an account, the backup is encrypted before it leaves (see above). Nothing readable about your money is ever stored on a server.
+- The production build ships a Content-Security-Policy that only allows network requests to Firebase (AI Logic, App Check, Auth, Firestore) and reCAPTCHA. Even a bug couldn't send your data somewhere else.
 - The cloud model only sees what the table above says, and only after you've seen it.
 - People's names from e-transfers are never shown as merchants and are scrubbed from anything you type before it can be sent.
 - Fonts are self-hosted, and there's no analytics.
@@ -68,6 +85,17 @@ Then open http://localhost:5173 and press "Try it with sample data".
 3. Register a **web app** (Project settings > Your apps). Copy `apiKey`, `authDomain`, `projectId` and `appId` into `.env.local`.
 4. **App Check:** in Security > App Check, register the web app with the reCAPTCHA provider and put the site key in `VITE_RECAPTCHA_SITE_KEY`. Add your hosting domain to the key's allowed domains, but not `localhost`.
 5. **Local development:** set `VITE_APPCHECK_DEBUG=true`, open the app and copy the debug token from the browser console. Register it under App Check > Apps > Manage debug tokens. Debug mode is only ever turned on in dev builds.
+6. **Accounts (optional):** in Authentication, turn on Email/Password and Google. In Firestore, create a database (any region; Toronto, `northamerica-northeast2`, keeps it in Canada) and deploy the rules with `npm run deploy`.
+
+### Try accounts without a Firebase project
+
+The Auth and Firestore emulators run locally against a fake project (they need Java):
+
+```bash
+npm run emulators        # terminal 1
+npm run dev:emulators    # terminal 2, uses .env.emulator (fake values)
+npm run test:rules       # Firestore security-rule tests (starts and stops the emulators)
+```
 
 ### On-device AI (Gemini Nano)
 
@@ -76,7 +104,7 @@ You need Chrome on desktop, version 139 or newer, with enough disk space for the
 ### Commands
 
 ```bash
-npm test          # unit tests: planner math, afford check, redaction, number guard, CSV parsing
+npm test          # unit tests: planner math, afford check, redaction, number guard, CSV parsing, encryption
 npm run build     # type-check and production build
 npm run preview   # serve the build with the production security headers
 ```
@@ -99,6 +127,8 @@ src/lib/planner      co-op term planner and the afford check (pure functions, te
 src/lib/insights     subscriptions, flags, monthly facts, weekly check-in
 src/lib/privacy      question tagging, redaction, number guard
 src/lib/ai           Firebase + App Check setup, the privacy router, prompts, written fallbacks
+src/lib/sync         encryption (Web Crypto), the Firestore vault, sign-in flows, merging
+firestore.rules      who can touch which vault (only you, only ciphertext)
 src/views            Today, Spending, Planner, Ask
 ```
 
@@ -110,7 +140,7 @@ I built this during #BuildHybridAI (from Nov 11, 2026). A few pieces came from m
 - The idea of the recurring-charge detection in `src/lib/insights/insights.ts`, which I rewrote here.
 - The chill/strict/roast tone wording and the Wingmo logo.
 
-That check-up used a different AI provider through a server route. None of that came over: all AI in this app goes through Firebase AI Logic in the browser. Everything else is new: the planner, the afford check, the privacy router, redaction, the number guard, the flags, the check-in, the sample data and the whole UI.
+That check-up used a different AI provider through a server route. None of that came over: all AI in this app goes through Firebase AI Logic in the browser. Everything else is new: the planner, the afford check, the privacy router, redaction, the number guard, the flags, the check-in, the encrypted accounts and sync, the sample data and the whole UI.
 
 ## License
 
